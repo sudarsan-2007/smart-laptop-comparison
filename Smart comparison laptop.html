@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>LapCompare - Laptop Comparison</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: #0f172a;
+      transition: background 0.4s ease;
+    }
+
+    body.dark {
+      background: linear-gradient(135deg, #020617, #0f172a);
+      color: #f8fafc;
+    }
+
+    .container {
+      background: #ffffff;
+      padding: 28px;
+      border-radius: 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+      width: 100%;
+      max-width: 950px;
+    }
+
+    body.dark .container {
+      background: #020617;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+      font-size: 28px;
+      color: #1d4ed8;
+    }
+
+    body.dark h1 {
+      color: #38bdf8;
+    }
+
+    .top-actions {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toggle,
+    .filter-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      background: #0f172a;
+      color: white;
+    }
+
+    .price-filter {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .price-filter input {
+      width: 120px;
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid #cbd5f5;
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    label {
+      font-weight: bold;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5f5;
+      background: #eef2ff;
+      font-size: 14px;
+    }
+
+    .buttons {
+      grid-column: span 2;
+      display: flex;
+      gap: 12px;
+    }
+
+    button {
+      flex: 1;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-size: 17px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: white;
+    }
+
+    .reset {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+    }
+
+    .winner {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: bold;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: white;
+      display: none;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      background: #f8fafc;
+    }
+
+    th, td {
+      border: 1px solid #cbd5f5;
+      padding: 12px;
+      text-align: center;
+    }
+
+    th {
+      background: #1d4ed8;
+      font-weight: bold;
+      color: #ffffff;
+    }
+
+    td {
+      color: #0f172a;
+      background: #eef2ff;
+    }
+
+    td.highlight {
+      background: #22c55e;
+      color: white;
+      font-weight: bold;
+    }
+
+    @media (max-width: 600px) {
+      form {
+        grid-template-columns: 1fr;
+      }
+
+      .buttons {
+        grid-column: span 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>LapCompare – Smart Laptop Comparison</h1>
+
+    <!-- Top Controls -->
+    <div class="top-actions">
+      <div class="price-filter">
+        <strong>Price Range (₹):</strong>
+        <input type="number" id="minPrice" placeholder="Min">
+        <input type="number" id="maxPrice" placeholder="Max">
+        <button class="filter-btn" onclick="applyPriceFilter()">Apply</button>
+        <button class="filter-btn" onclick="clearFilter()">Clear</button>
+      </div>
+      <button class="toggle" onclick="toggleMode()">🌙 Dark Mode</button>
+    </div>
+
+    <!-- Comparison Form -->
+    <form id="compareForm">
+      <div>
+        <label for="laptop1">Select Laptop 1</label>
+        <select id="laptop1"></select>
+      </div>
+
+      <div>
+        <label for="laptop2">Select Laptop 2</label>
+        <select id="laptop2"></select>
+      </div>
+
+      <div class="buttons">
+        <button type="submit">Compare</button>
+        <button type="button" class="reset" onclick="resetAll()">Reset</button>
+      </div>
+    </form>
+
+    <div id="winner" class="winner"></div>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    // Laptop Database
+    const laptops = [
+  { name: "Dell Inspiron 15", processor: "Intel i5", ram: "16 GB", storage: "512 GB SSD", display: "15.6 inch", price: 65000 },
+  { name: "HP Pavilion", processor: "Intel i7", ram: "16 GB", storage: "1 TB SSD", display: "15.6 inch", price: 78000 },
+  { name: "Lenovo IdeaPad Slim 3", processor: "Ryzen 5", ram: "8 GB", storage: "512 GB SSD", display: "14 inch", price: 55000 },
+  { name: "ASUS VivoBook 15", processor: "Ryzen 7", ram: "16 GB", storage: "1 TB SSD", display: "15.6 inch", price: 82000 },
+  { name: "Acer Aspire 7", processor: "Ryzen 5", ram: "16 GB", storage: "512 GB SSD", display: "15.6 inch", price: 62000 },
+  { name: "MSI Modern 14", processor: "Intel i5", ram: "16 GB", storage: "512 GB SSD", display: "14 inch", price: 68000 },
+  { name: "Samsung Galaxy Book 2", processor: "Intel i5", ram: "16 GB", storage: "512 GB SSD", display: "15.6 inch", price: 72000 },
+  { name: "Realme Book Slim", processor: "Intel i5", ram: "16 GB", storage: "512 GB SSD", display: "14 inch", price: 59999 },
+  { name: "Infinix ZEROBOOK", processor: "Intel i7", ram: "16 GB", storage: "512 GB SSD", display: "15.6 inch", price: 69999 },
+  { name: "RedmiBook 15", processor: "Intel i3", ram: "8 GB", storage: "256 GB SSD", display: "15.6 inch", price: 39999 },
+  { name: "HP Victus Gaming", processor: "Ryzen 5", ram: "16 GB", storage: "512 GB SSD", display: "15.6 inch", price: 75000 },
+  { name: "ASUS TUF Gaming F15", processor: "Intel i5", ram: "16 GB", storage: "1 TB SSD", display: "15.6 inch", price: 89000 },
+  { name: "Dell G15 Gaming", processor: "Ryzen 7", ram: "16 GB", storage: "1 TB SSD", display: "15.6 inch", price: 92000 },
+  { name: "MacBook Air M1", processor: "Apple M1", ram: "8 GB", storage: "256 GB SSD", display: "13.3 inch", price: 85000 },
+  { name: "MacBook Air M2", processor: "Apple M2", ram: "8 GB", storage: "256 GB SSD", display: "13.6 inch", price: 105000 },
+  { name: "Lenovo ThinkPad E14", processor: "Intel i5", ram: "16 GB", storage: "512 GB SSD", display: "14 inch", price: 88000 },
+  { name: "HP Envy x360", processor: "Ryzen 7", ram: "16 GB", storage: "512 GB SSD", display: "14 inch", price: 98000 },
+  { name: "ASUS ZenBook 14", processor: "Intel i7", ram: "16 GB", storage: "1 TB SSD", display: "14 inch", price: 115000 },
+  { name: "Microsoft Surface Laptop Go", processor: "Intel i5", ram: "8 GB", storage: "256 GB SSD", display: "12.4 inch", price: 76000 },
+  { name: "Acer Swift X", processor: "Ryzen 7", ram: "16 GB", storage: "1 TB SSD", display: "14 inch", price: 99000 },
+  { name: "Lenovo Yoga Slim 7", processor: "Intel i7", ram: "16 GB", storage: "1 TB SSD", display: "14 inch", price: 108000 },
+  { name: "HP Chromebook x360", processor: "Intel Celeron", ram: "8 GB", storage: "128 GB SSD", display: "14 inch", price: 32000 },
+  { name: "ASUS ROG Zephyrus G14", processor: "Ryzen 9", ram: "16 GB", storage: "1 TB SSD", display: "14 inch", price: 145000 },
+  { name: "Dell XPS 13", processor: "Intel i7", ram: "16 GB", storage: "1 TB SSD", display: "13.4 inch", price: 155000 }
+];
+
+    const laptop1Select = document.getElementById("laptop1");
+    const laptop2Select = document.getElementById("laptop2");
+    const resultDiv = document.getElementById("result");
+    const winnerDiv = document.getElementById("winner");
+
+    function populateDropdowns(list) {
+      laptop1Select.innerHTML = "";
+      laptop2Select.innerHTML = "";
+
+      list.forEach((laptop, index) => {
+        const option1 = document.createElement("option");
+        option1.value = laptops.indexOf(laptop);
+        option1.textContent = laptop.name + " (₹" + laptop.price.toLocaleString() + ")";
+
+        const option2 = option1.cloneNode(true);
+
+        laptop1Select.appendChild(option1);
+        laptop2Select.appendChild(option2);
+      });
+    }
+
+    populateDropdowns(laptops);
+
+    // Apply Price Range Filter
+    function applyPriceFilter() {
+      const min = Number(document.getElementById("minPrice").value) || 0;
+      const max = Number(document.getElementById("maxPrice").value) || Infinity;
+
+      const filtered = laptops.filter(lap => lap.price >= min && lap.price <= max);
+
+      if (filtered.length === 0) {
+        alert("No laptops found in this price range!");
+        return;
+      }
+
+      populateDropdowns(filtered);
+    }
+
+    function clearFilter() {
+      document.getElementById("minPrice").value = "";
+      document.getElementById("maxPrice").value = "";
+      populateDropdowns(laptops);
+    }
+
+    // Compare Logic
+    document.getElementById("compareForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const index1 = laptop1Select.value;
+      const index2 = laptop2Select.value;
+
+      if (index1 === index2) {
+        resultDiv.innerHTML = "<p style='color:red; text-align:center; font-weight:bold;'>Please select two different laptops.</p>";
+        winnerDiv.style.display = "none";
+        return;
+      }
+
+      const laptopA = laptops[index1];
+      const laptopB = laptops[index2];
+
+      const table = document.createElement("table");
+      const headerRow = document.createElement("tr");
+      ["Feature", laptopA.name, laptopB.name].forEach(text => {
+        const th = document.createElement("th");
+        th.textContent = text;
+        headerRow.appendChild(th);
+      });
+      table.appendChild(headerRow);
+
+      const features = ["processor", "ram", "storage", "display", "price"];
+
+      features.forEach(feature => {
+        const row = document.createElement("tr");
+
+        const featureCell = document.createElement("td");
+        featureCell.textContent = feature.toUpperCase();
+        row.appendChild(featureCell);
+
+        const value1 = document.createElement("td");
+        const value2 = document.createElement("td");
+
+        value1.textContent = feature === "price" ? "₹" + laptopA[feature].toLocaleString() : laptopA[feature];
+        value2.textContent = feature === "price" ? "₹" + laptopB[feature].toLocaleString() : laptopB[feature];
+
+        if (feature === "price") {
+          if (laptopA.price < laptopB.price) value1.classList.add("highlight");
+          else value2.classList.add("highlight");
+        }
+
+        row.appendChild(value1);
+        row.appendChild(value2);
+        table.appendChild(row);
+      });
+
+      resultDiv.innerHTML = "";
+      resultDiv.appendChild(table);
+
+      const winner = laptopA.price < laptopB.price ? laptopA.name : laptopB.name;
+      winnerDiv.textContent = "Best Choice (Lower Price): " + winner;
+      winnerDiv.style.display = "block";
+    });
+
+    function resetAll() {
+      resultDiv.innerHTML = "";
+      winnerDiv.style.display = "none";
+      laptop1Select.selectedIndex = 0;
+      laptop2Select.selectedIndex = 0;
+    }
+
+    function toggleMode() {
+      document.body.classList.toggle("dark");
+    }
+  </script>
+</body>
+</html>
